@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "sessions": {
+      "$sessionId": {
+        ".write": "!data.exists() || (now - data.child('timestamp').val() < 300000)",
+        ".read": true,
+        ".validate": "newData.hasChildren(['url', 'timestamp'])",
+        "url": {
+          ".validate": "newData.isString() && newData.val().length < 2000"
+        },
+        "timestamp": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

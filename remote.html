@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScanRed - Remote Control</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #e0e7ff 0%, #a5b4fc 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input[type="url"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="url"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .quick-links {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .quick-links h3 {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .quick-link {
+            display: block;
+            padding: 10px 15px;
+            margin: 8px 0;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            color: #667eea;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .quick-link:hover {
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .session-info {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 0.85em;
+            color: #666;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+
+        .error-page {
+            text-align: center;
+            color: #721c24;
+        }
+
+        .error-page h2 {
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 ScanRed</h1>
+        <p class="subtitle">Remote Control</p>
+
+        <div id="content"></div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+        import { getDatabase, ref, set } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+
+        // Firebase configuration (same as index.html)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpNZSYQ4r924UMY1Kfv_S7hkhgSy_Dks0",
+            authDomain: "scaanin.firebaseapp.com",
+            databaseURL: "https://scaanin-default-rtdb.europe-west1.firebasedatabase.app/",
+            projectId: "scaanin",
+            storageBucket: "scaanin.firebasestorage.app",
+            messagingSenderId: "78580963189",
+            appId: "1:78580963189:web:7fff764337551bd693e53c"
+        };
+
+        // Get session ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const sessionId = urlParams.get('session');
+
+        const contentDiv = document.getElementById('content');
+
+        if (!sessionId) {
+            contentDiv.innerHTML = `
+                <div class="error-page">
+                    <h2>⚠️ Error</h2>
+                    <p>No valid session ID found.</p>
+                    <p style="margin-top: 15px; font-size: 0.9em;">Please scan the QR code again.</p>
+                </div>
+            `;
+        } else {
+            // Initialize Firebase
+            let app, database;
+            let firebaseInitialized = false;
+            
+            try {
+                app = initializeApp(firebaseConfig);
+                database = getDatabase(app);
+                firebaseInitialized = true;
+            } catch (error) {
+                contentDiv.innerHTML = `
+                    <div class="error-page">
+                        <h2>⚠️ Error</h2>
+                        <p>Firebase configuration error.</p>
+                        <p style="margin-top: 15px; font-size: 0.9em;">See README.md for instructions.</p>
+                    </div>
+                `;
+            }
+
+            if (firebaseInitialized) {
+                // Render form
+                contentDiv.innerHTML = `
+                <div class="session-info">
+                    Session: ${sessionId.substring(0, 8)}...
+                </div>
+
+                <form id="urlForm">
+                    <div class="form-group">
+                        <label for="urlInput">🔗 URL to open on device</label>
+                        <input 
+                            type="url" 
+                            id="urlInput" 
+                            placeholder="https://example.com" 
+                            required
+                            autocomplete="url"
+                        >
+                    </div>
+
+                    <button type="submit" id="sendButton">
+                        Send & Open
+                    </button>
+                </form>
+
+                <div id="statusMessage"></div>
+
+                <div class="quick-links">
+                    <h3>⚡ Quick links</h3>
+                    <a href="#" class="quick-link" data-url="https://www.google.com">Google</a>
+                    <a href="#" class="quick-link" data-url="https://www.youtube.com">YouTube</a>
+                    <a href="#" class="quick-link" data-url="https://www.github.com">GitHub</a>
+                    <a href="#" class="quick-link" data-url="https://www.twitter.com">Twitter</a>
+                </div>
+            `;
+
+            const form = document.getElementById('urlForm');
+            const urlInput = document.getElementById('urlInput');
+            const sendButton = document.getElementById('sendButton');
+            const statusMessage = document.getElementById('statusMessage');
+            const sessionRef = ref(database, 'sessions/' + sessionId);
+
+            // Handle form submission
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                let url = urlInput.value.trim();
+                
+                // Add https:// if no protocol specified
+                if (!/^https?:\/\//i.test(url)) {
+                    url = 'https://' + url;
+                }
+
+                sendButton.disabled = true;
+                sendButton.textContent = 'Sending...';
+
+                try {
+                    await set(sessionRef, {
+                        url: url,
+                        timestamp: Date.now()
+                    });
+
+                    statusMessage.innerHTML = '<div class="status success">✅ URL sent successfully</div>';
+                    
+                    setTimeout(() => {
+                        statusMessage.innerHTML = '<div class="status info">✨ Device should have opened the URL</div>';
+                        urlInput.value = '';
+                        sendButton.disabled = false;
+                        sendButton.textContent = 'Send & Open';
+                    }, 2000);
+                } catch (error) {
+                    statusMessage.innerHTML = '<div class="status error">❌ Error sending: ' + error.message + '</div>';
+                    sendButton.disabled = false;
+                    sendButton.textContent = 'Send & Open';
+                }
+            });
+
+            // Handle quick links
+            document.querySelectorAll('.quick-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const url = e.target.getAttribute('data-url');
+                    urlInput.value = url;
+                    form.dispatchEvent(new Event('submit'));
+                });
+            });
+            }
+        }
+    </script>
+</body>
+</html>
