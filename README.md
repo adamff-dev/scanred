@@ -1,5 +1,7 @@
 # 📱 ScanRed
 
+![Screenshot](https://i.imgur.com/IEKsoYN.png)
+
 A simple static web application that allows you to open URLs on one device from another using QR codes.
 
 ## 🚀 Features
